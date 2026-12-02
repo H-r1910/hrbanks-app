@@ -7,8 +7,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="HRBANKS" />
-  <title>HRBANKS • Gestão Financeira & H-R DRINKS</title>
-  <link id="pwa-manifest" rel="manifest" />
+  <title>HRBANKS • Gestão Financeira</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="https://placehold.co/192x192/10b981/090d16.png?text=HR" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -24,170 +25,205 @@
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
-<body class="min-h-screen pb-24 md:pb-10 selection:bg-emerald-500 selection:text-slate-950">
+<body class="min-h-screen selection:bg-emerald-500 selection:text-slate-950">
 
-  <!-- TOP NAVBAR -->
-  <header class="sticky top-0 z-30 glass border-b border-slate-800/80">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg shadow-emerald-500/20">
+  <!-- TELA DE LOGIN (ACESSO FECHADO) -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass rounded-3xl w-full max-w-sm p-7 space-y-6 emerald-glow">
+      <div class="flex flex-col items-center text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-2xl shadow-lg shadow-emerald-500/25">
           HR
         </div>
+        <h1 class="text-xl font-extrabold text-white tracking-tight">HRBANKS</h1>
+        <p class="text-xs text-slate-400">Acesso Restrito • Gestão Financeira</p>
+      </div>
+
+      <form onsubmit="handleLogin(event)" class="space-y-4 text-xs">
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
-            HRBANKS
-            <span id="syncBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              Conectando...
-            </span>
-          </h1>
-          <p class="text-xs text-slate-400">Controle Pessoal & H-R DRINKS</p>
+          <label class="block text-slate-400 mb-1.5 font-medium">E-mail</label>
+          <input type="email" id="loginEmail" required placeholder="seuemail@exemplo.com"
+            class="w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
-      </div>
-
-      <!-- FILTROS DE CARTEIRA E MÊS -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <div class="bg-slate-900/90 p-1 rounded-xl border border-slate-800 flex text-xs font-semibold">
-          <button onclick="setWalletFilter('Todas')" id="w-Todas" class="wallet-btn px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition">Todas</button>
-          <button onclick="setWalletFilter('Pessoal')" id="w-Pessoal" class="wallet-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">Pessoal</button>
-          <button onclick="setWalletFilter('H-R DRINKS')" id="w-H-R DRINKS" class="wallet-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">H-R DRINKS</button>
+        <div>
+          <label class="block text-slate-400 mb-1.5 font-medium">Senha</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••"
+            class="w-full bg-slate-950/90 border border-slate-700 rounded-xl px-3.5 py-3 text-sm text-white focus:outline-none focus:border-emerald-500" />
         </div>
-
-        <input type="month" id="monthFilter" onchange="renderAll()"
-          class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
-      </div>
-    </div>
-  </header>
-
-  <!-- CONTEÚDO PRINCIPAL -->
-  <main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
-
-    <!-- CARDS DE RESUMO -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div class="glass rounded-2xl p-4 emerald-glow">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
-          <span>Saldo do Mês (Pago)</span>
-          <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
-        </div>
-        <div id="cardBalance" class="text-xl sm:text-2xl font-extrabold text-white">R$ 0,00</div>
-        <div id="cardWalletLabel" class="text-[11px] text-emerald-400 mt-1">Visão Consolidada</div>
-      </div>
-
-      <div class="glass rounded-2xl p-4">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
-          <span>Entradas</span>
-          <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-400"></i>
-        </div>
-        <div id="cardIncome" class="text-xl sm:text-2xl font-extrabold text-emerald-400">R$ 0,00</div>
-        <div class="text-[11px] text-slate-400 mt-1">Receitas confirmadas</div>
-      </div>
-
-      <div class="glass rounded-2xl p-4">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
-          <span>Saídas</span>
-          <i data-lucide="arrow-down-right" class="w-4 h-4 text-rose-400"></i>
-        </div>
-        <div id="cardExpense" class="text-xl sm:text-2xl font-extrabold text-rose-400">R$ 0,00</div>
-        <div class="text-[11px] text-slate-400 mt-1">Despesas pagas</div>
-      </div>
-
-      <div class="glass rounded-2xl p-4">
-        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
-          <span>Previsto / Futuro</span>
-          <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
-        </div>
-        <div id="cardFuture" class="text-xl sm:text-2xl font-extrabold text-amber-400">R$ 0,00</div>
-        <div id="cardFutureSub" class="text-[11px] text-slate-400 mt-1">A receber vs. a pagar</div>
-      </div>
-    </section>
-
-    <!-- ASSISTENTE FINANCEIRO IA (CHAT + VOZ) -->
-    <section class="glass rounded-2xl p-4 sm:p-5 border border-emerald-500/30">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-          </div>
-          <div>
-            <h2 class="text-sm font-bold text-white">Assistente Financeiro HRBANKS IA</h2>
-            <p class="text-[11px] text-slate-400">Digite ou fale gastos, parcelas, eventos H-R DRINKS ou pergunte seu saldo</p>
-          </div>
-        </div>
-        <span class="text-[10px] uppercase tracking-wider font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md">Gemini IA</span>
-      </div>
-
-      <!-- HISTÓRICO RÁPIDO DO CHAT -->
-      <div id="chatMessages" class="space-y-2.5 max-h-52 overflow-y-auto mb-3 pr-1 text-xs">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-slate-300">
-          👋 E aí, Henrique! Me diga algo como: <span class="text-emerald-400 font-medium">"Gastei 85 reais de insumos no pix pra H-R DRINKS"</span>, <span class="text-emerald-400 font-medium">"Comprei tênis de 300 em 3x no crédito"</span> ou <span class="text-emerald-400 font-medium">"Qual meu lucro da H-R DRINKS este mês?"</span>
-        </div>
-      </div>
-
-      <!-- INPUT + BOTÃO VOZ + ENVIAR -->
-      <form onsubmit="sendChatMessage(event)" class="flex items-center gap-2">
-        <button type="button" id="micBtn" onclick="toggleVoiceInput()" title="Falar comando"
-          class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex-shrink-0">
-          <i data-lucide="mic" class="w-4 h-4"></i>
-        </button>
-        <input type="text" id="chatInput" placeholder="Ex: Recebi 600 reais de evento H-R DRINKS no pix..."
-          class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
-        <button type="submit" id="chatSendBtn"
-          class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center gap-1.5 flex-shrink-0">
-          <span>Enviar</span>
-          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+        <p id="loginError" class="text-rose-400 text-xs hidden"></p>
+        <button type="submit" id="loginBtn"
+          class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20">
+          Entrar na Conta
         </button>
       </form>
-    </section>
-
-    <!-- GRID INFERIOR: LANÇAMENTOS + METAS -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-      <!-- COLUNA ESQUERDA (2/3): LANÇAMENTOS -->
-      <section class="lg:col-span-2 glass rounded-2xl p-4 sm:p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-bold text-white">Lançamentos</h2>
-            <p class="text-xs text-slate-400">Clique no status para dar baixa ou no lápis para editar</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="loadData()" title="Atualizar dados"
-              class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
-              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-            </button>
-            <button onclick="openTxModal()"
-              class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-md shadow-emerald-500/15">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-              Novo Lançamento
-            </button>
-          </div>
-        </div>
-
-        <div id="txList" class="space-y-2.5">
-          <div class="text-center py-8 text-slate-500 text-sm">Carregando lançamentos do Supabase...</div>
-        </div>
-      </section>
-
-      <!-- COLUNA DIREITA (1/3): METAS FINANCEIRAS -->
-      <section class="glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-base font-bold text-white">Metas</h2>
-              <p class="text-xs text-slate-400">Objetivos & Reservas</p>
-            </div>
-            <button onclick="openGoalModal()"
-              class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
-              <i data-lucide="plus" class="w-4 h-4"></i>
-            </button>
-          </div>
-
-          <div id="goalsList" class="space-y-3">
-            <div class="text-center py-6 text-slate-500 text-xs">Carregando metas...</div>
-          </div>
-        </div>
-      </section>
-
     </div>
-  </main>
+  </div>
+
+  <!-- APLICAÇÃO PRINCIPAL -->
+  <div id="appScreen" class="hidden pb-24 md:pb-10">
+
+    <!-- TOP NAVBAR -->
+    <header class="sticky top-0 z-30 glass border-b border-slate-800/80">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg shadow-emerald-500/20">
+            HR
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+              HRBANKS
+              <span id="syncBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                Online
+              </span>
+            </h1>
+            <p id="userEmailLabel" class="text-xs text-slate-400">Finanças Pessoais</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="adminWalletBar" class="hidden bg-slate-900/90 p-1 rounded-xl border border-slate-800 flex text-xs font-semibold">
+            <button onclick="setWalletFilter('Todas')" id="w-Todas" class="wallet-btn px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition">Todas</button>
+            <button onclick="setWalletFilter('Pessoal')" id="w-Pessoal" class="wallet-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">Pessoal</button>
+            <button onclick="setWalletFilter('H-R DRINKS')" id="w-H-R DRINKS" class="wallet-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">H-R DRINKS</button>
+          </div>
+
+          <input type="month" id="monthFilter" onchange="renderAll()"
+            class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+
+          <button onclick="handleLogout()" title="Sair da conta"
+            class="p-2 rounded-xl bg-slate-900 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-800 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+
+      <!-- CARDS DE RESUMO -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="glass rounded-2xl p-4 emerald-glow">
+          <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+            <span>Saldo do Mês (Pago)</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="cardBalance" class="text-xl sm:text-2xl font-extrabold text-white">R$ 0,00</div>
+          <div id="cardWalletLabel" class="text-[11px] text-emerald-400 mt-1">Uso Pessoal</div>
+        </div>
+
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+            <span>Entradas</span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="cardIncome" class="text-xl sm:text-2xl font-extrabold text-emerald-400">R$ 0,00</div>
+          <div class="text-[11px] text-slate-400 mt-1">Receitas confirmadas</div>
+        </div>
+
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+            <span>Saídas</span>
+            <i data-lucide="arrow-down-right" class="w-4 h-4 text-rose-400"></i>
+          </div>
+          <div id="cardExpense" class="text-xl sm:text-2xl font-extrabold text-rose-400">R$ 0,00</div>
+          <div class="text-[11px] text-slate-400 mt-1">Despesas pagas</div>
+        </div>
+
+        <div class="glass rounded-2xl p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+            <span>Previsto / Futuro</span>
+            <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="cardFuture" class="text-xl sm:text-2xl font-extrabold text-amber-400">R$ 0,00</div>
+          <div id="cardFutureSub" class="text-[11px] text-slate-400 mt-1">A receber vs. a pagar</div>
+        </div>
+      </section>
+
+      <!-- ASSISTENTE FINANCEIRO IA (CHAT + VOZ) -->
+      <section class="glass rounded-2xl p-4 sm:p-5 border border-emerald-500/30">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-white">Assistente Financeiro HRBANKS IA</h2>
+              <p class="text-[11px] text-slate-400">Digite ou fale gastos, compras parceladas ou pergunte seu saldo</p>
+            </div>
+          </div>
+          <span class="text-[10px] uppercase tracking-wider font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md">Gemini IA</span>
+        </div>
+
+        <div id="chatMessages" class="space-y-2.5 max-h-52 overflow-y-auto mb-3 pr-1 text-xs">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-slate-300">
+            👋 Olá! Diga algo como: <span class="text-emerald-400 font-medium">"Gastei 45 reais no mercado no pix"</span>, <span class="text-emerald-400 font-medium">"Comprei um presente de 200 em 2x no crédito"</span> ou <span class="text-emerald-400 font-medium">"Quanto já gastei este mês?"</span>
+          </div>
+        </div>
+
+        <form onsubmit="sendChatMessage(event)" class="flex items-center gap-2">
+          <button type="button" id="micBtn" onclick="toggleVoiceInput()" title="Falar comando"
+            class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex-shrink-0">
+            <i data-lucide="mic" class="w-4 h-4"></i>
+          </button>
+          <input type="text" id="chatInput" placeholder="Ex: Gastei 30 reais no almoço no pix..."
+            class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <button type="submit" id="chatSendBtn"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center gap-1.5 flex-shrink-0">
+            <span>Enviar</span>
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+          </button>
+        </form>
+      </section>
+
+      <!-- GRID INFERIOR: LANÇAMENTOS + METAS -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <section class="lg:col-span-2 glass rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">Lançamentos</h2>
+              <p class="text-xs text-slate-400">Clique no status para dar baixa ou no lápis para editar</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="loadData()" title="Atualizar dados"
+                class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+              <button onclick="openTxModal()"
+                class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-md shadow-emerald-500/15">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                Novo Lançamento
+              </button>
+            </div>
+          </div>
+
+          <div id="txList" class="space-y-2.5">
+            <div class="text-center py-8 text-slate-500 text-sm">Carregando lançamentos...</div>
+          </div>
+        </section>
+
+        <section class="glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-base font-bold text-white">Metas</h2>
+                <p class="text-xs text-slate-400">Objetivos & Reservas</p>
+              </div>
+              <button onclick="openGoalModal()"
+                class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div id="goalsList" class="space-y-3">
+              <div class="text-center py-6 text-slate-500 text-xs">Carregando metas...</div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
 
   <!-- MODAL NOVO / EDITAR LANÇAMENTO -->
   <div id="txModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
@@ -208,7 +244,7 @@
               <option value="income">Entrada (Receita)</option>
             </select>
           </div>
-          <div>
+          <div id="txWalletWrapper">
             <label class="block text-slate-400 mb-1">Carteira</label>
             <select id="txWallet" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
               <option value="Pessoal">Pessoal</option>
@@ -219,7 +255,7 @@
 
         <div>
           <label class="block text-slate-400 mb-1">Descrição</label>
-          <input type="text" id="txDesc" required placeholder="Ex: Almoço, Cachê Evento, Limão e Gelo..."
+          <input type="text" id="txDesc" required placeholder="Ex: Supermercado, Salário, Conta de Luz..."
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
 
@@ -246,9 +282,9 @@
               <option>Moradia</option>
               <option>Saúde</option>
               <option>Estudos</option>
-              <option>Insumos Bar</option>
-              <option>Eventos/Cachê</option>
-              <option>Equipamentos</option>
+              <option class="admin-only-opt">Insumos Bar</option>
+              <option class="admin-only-opt">Eventos/Cachê</option>
+              <option class="admin-only-opt">Equipamentos</option>
               <option>Outros</option>
             </select>
           </div>
@@ -294,7 +330,7 @@
       <form onsubmit="saveGoal(event)" class="space-y-3 text-xs">
         <div>
           <label class="block text-slate-400 mb-1">Nome da Meta</label>
-          <input type="text" id="goalTitle" required placeholder="Ex: Reserva de Emergência, Carro..."
+          <input type="text" id="goalTitle" required placeholder="Ex: Reserva de Emergência, Viagem..."
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
         </div>
         <div class="grid grid-cols-2 gap-2">
@@ -318,41 +354,97 @@
   </div>
 
   <script>
-    // MANIFEST PWA EMBUTIDO
-    const manifestObj = {
-      name: "HRBANKS - Gestão Financeira",
-      short_name: "HRBANKS",
-      start_url: ".",
-      display: "standalone",
-      background_color: "#090d16",
-      theme_color: "#0f172a",
-      icons: [{
-        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='220' fill='%23090d16'%3EHR%3C/text%3E%3C/svg%3E",
-        sizes: "512x512",
-        type: "image/svg+xml"
-      }]
-    };
-    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/json" });
-    document.getElementById("pwa-manifest").setAttribute("href", URL.createObjectURL(manifestBlob));
+    // REGISTRO DO SERVICE WORKER (NECESSÁRIO PARA APK E PWA INSTALÁVEL)
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(console.error);
+    }
 
     // CONFIGURAÇÃO SUPABASE & API IA
     const SUPABASE_URL = "https://xhwxjxstzxeomjijptru.supabase.co";
     const SUPABASE_KEY = "sb_publishable_XM4FI1FQpJPAI_7Tn__KFQ_ykHzJP40";
     const API_URL = "https://hrbanks-api.onrender.com";
+    const ADMIN_EMAIL = "henriquerosadacruz@gmail.com";
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    let currentUser = null;
+    let isAdmin = false;
     let allTransactions = [];
     let allGoals = [];
     let currentWallet = "Todas";
 
-    // Inicializa mês atual no filtro
     const now = new Date();
     const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     document.getElementById("monthFilter").value = defaultMonth;
 
     function formatBRL(val) {
       return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    async function initAuth() {
+      const { data: { session } } = await db.auth.getSession();
+      if (session?.user) {
+        setupSession(session.user);
+      } else {
+        document.getElementById("loginScreen").classList.remove("hidden");
+        document.getElementById("appScreen").classList.add("hidden");
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("loginBtn");
+
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "Entrando...";
+
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+      btn.disabled = false;
+      btn.textContent = "Entrar na Conta";
+
+      if (error) {
+        errEl.textContent = "E-mail ou senha inválidos.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      setupSession(data.user);
+    }
+
+    async function handleLogout() {
+      await db.auth.signOut();
+      currentUser = null;
+      document.getElementById("appScreen").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
+    }
+
+    function setupSession(user) {
+      currentUser = user;
+      isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("userEmailLabel").textContent = isAdmin
+        ? "Controle Pessoal & H-R DRINKS"
+        : `Uso Pessoal • ${user.email}`;
+
+      if (isAdmin) {
+        document.getElementById("adminWalletBar").classList.remove("hidden");
+        document.getElementById("txWalletWrapper").classList.remove("hidden");
+        document.querySelectorAll(".admin-only-opt").forEach(el => el.classList.remove("hidden"));
+        currentWallet = "Todas";
+      } else {
+        document.getElementById("adminWalletBar").classList.add("hidden");
+        document.getElementById("txWalletWrapper").classList.add("hidden");
+        document.querySelectorAll(".admin-only-opt").forEach(el => el.classList.add("hidden"));
+        currentWallet = "Pessoal";
+      }
+
+      loadData();
     }
 
     function setWalletFilter(wallet) {
@@ -370,6 +462,7 @@
     }
 
     async function loadData() {
+      if (!currentUser) return;
       const badge = document.getElementById("syncBadge");
       badge.textContent = "Sincronizando...";
 
@@ -378,12 +471,11 @@
         db.from("goals").select("*")
       ]);
 
-      if (txRes.error) {
-        console.error("Erro transactions:", txRes.error);
-        badge.textContent = "Erro leitura";
-      } else {
+      if (!txRes.error) {
         allTransactions = txRes.data || [];
         badge.textContent = "Sincronizado";
+      } else {
+        badge.textContent = "Erro leitura";
       }
 
       if (!goalsRes.error) {
@@ -398,7 +490,7 @@
 
       const filtered = allTransactions.filter(t => {
         const matchMonth = !selectedMonth || (t.date && t.date.startsWith(selectedMonth));
-        const matchWallet = currentWallet === "Todas" || t.wallet === currentWallet;
+        const matchWallet = !isAdmin ? t.wallet === "Pessoal" : (currentWallet === "Todas" || t.wallet === currentWallet);
         return matchMonth && matchWallet;
       });
 
@@ -408,7 +500,9 @@
       const pendingExpense = filtered.filter(t => t.type === "expense" && t.status === "pending").reduce((s, t) => s + Number(t.amount), 0);
 
       document.getElementById("cardBalance").textContent = formatBRL(paidIncome - paidExpense);
-      document.getElementById("cardWalletLabel").textContent = currentWallet === "Todas" ? "Visão Consolidada" : `Carteira: ${currentWallet}`;
+      document.getElementById("cardWalletLabel").textContent = !isAdmin
+        ? "Carteira Pessoal"
+        : (currentWallet === "Todas" ? "Visão Consolidada" : `Carteira: ${currentWallet}`);
       document.getElementById("cardIncome").textContent = formatBRL(paidIncome);
       document.getElementById("cardExpense").textContent = formatBRL(paidExpense);
       document.getElementById("cardFuture").textContent = formatBRL(pendingIncome - pendingExpense);
@@ -430,6 +524,9 @@
         const isInc = t.type === "income";
         const isPaid = t.status === "paid";
         const dateFormatted = t.date ? t.date.split("-").reverse().join("/") : "";
+        const walletBadge = isAdmin
+          ? `<span class="text-[10px] px-2 py-0.5 rounded-md font-semibold ${t.wallet === 'H-R DRINKS' ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300'}">${t.wallet}</span>`
+          : "";
 
         return `
           <div class="bg-slate-900/80 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3 flex items-center justify-between gap-3 transition">
@@ -440,9 +537,7 @@
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <p class="text-sm font-semibold text-white truncate">${t.description}</p>
-                  <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold ${t.wallet === 'H-R DRINKS' ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300'}">
-                    ${t.wallet}
-                  </span>
+                  ${walletBadge}
                 </div>
                 <p class="text-[11px] text-slate-400 mt-0.5">${dateFormatted} • ${t.category} • ${t.payment_method}</p>
               </div>
@@ -507,10 +602,10 @@
       }).join("");
     }
 
-    // CRUD TRANSAÇÕES
     function openTxModal() {
       document.getElementById("txModalTitle").textContent = "Novo Lançamento";
       document.getElementById("txId").value = "";
+      document.getElementById("txWallet").value = "Pessoal";
       document.getElementById("txDesc").value = "";
       document.getElementById("txAmount").value = "";
       document.getElementById("txDate").value = new Date().toISOString().split("T")[0];
@@ -542,7 +637,7 @@
       e.preventDefault();
       const id = document.getElementById("txId").value;
       const type = document.getElementById("txType").value;
-      const wallet = document.getElementById("txWallet").value;
+      const wallet = isAdmin ? document.getElementById("txWallet").value : "Pessoal";
       const description = document.getElementById("txDesc").value.trim();
       const totalAmount = parseFloat(document.getElementById("txAmount").value);
       const baseDateStr = document.getElementById("txDate").value;
@@ -563,6 +658,7 @@
           const dt = new Date(y, m - 1 + i, d);
           const dateIso = dt.toISOString().split("T")[0];
           records.push({
+            user_id: currentUser.id,
             type,
             wallet,
             description: installments > 1 ? `${description} (${i + 1}/${installments})` : description,
@@ -594,7 +690,6 @@
       await loadData();
     }
 
-    // CRUD METAS
     function openGoalModal() {
       document.getElementById("goalTitle").value = "";
       document.getElementById("goalCurrent").value = "0";
@@ -608,6 +703,7 @@
     async function saveGoal(e) {
       e.preventDefault();
       await db.from("goals").insert([{
+        user_id: currentUser.id,
         title: document.getElementById("goalTitle").value.trim(),
         current_amount: parseFloat(document.getElementById("goalCurrent").value || "0"),
         target_amount: parseFloat(document.getElementById("goalTarget").value)
@@ -629,7 +725,6 @@
       await loadData();
     }
 
-    // ASSISTENTE IA (CHAT + VOZ)
     function appendChatBubble(text, isUser = false) {
       const box = document.getElementById("chatMessages");
       const div = document.createElement("div");
@@ -646,7 +741,7 @@
       const input = document.getElementById("chatInput");
       const btn = document.getElementById("chatSendBtn");
       const text = input.value.trim();
-      if (!text) return;
+      if (!text || !currentUser) return;
 
       appendChatBubble(text, true);
       input.value = "";
@@ -657,7 +752,11 @@
         const res = await fetch(`${API_URL}/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text })
+          body: JSON.stringify({
+            message: text,
+            user_id: currentUser.id,
+            is_admin: isAdmin
+          })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Erro ao consultar IA");
@@ -667,7 +766,7 @@
           await loadData();
         }
       } catch (err) {
-        appendChatBubble(`⚠️ ${err.message} (Se o Render estava dormindo, tente enviar novamente em 10s).`, false);
+        appendChatBubble(`⚠️ ${err.message} (Se o servidor estava hibernando, tente novamente em 10s).`, false);
       } finally {
         btn.disabled = false;
         btn.classList.remove("opacity-50");
@@ -695,7 +794,7 @@
     }
 
     lucide.createIcons();
-    loadData();
+    initAuth();
   </script>
 </body>
 </html>
