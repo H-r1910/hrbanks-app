@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HRBANKS" />
+  <title>HRBANKS • Gestão Financeira & H-R DRINKS</title>
+  <link id="pwa-manifest" rel="manifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #f8fafc; }
+    .glass { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.55); }
+    .emerald-glow { box-shadow: 0 0 25px rgba(16, 185, 129, 0.18); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10 selection:bg-emerald-500 selection:text-slate-950">
+
+  <!-- TOP NAVBAR -->
+  <header class="sticky top-0 z-30 glass border-b border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-lg shadow-emerald-500/20">
+          HR
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+            HRBANKS
+            <span id="syncBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              Conectando...
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400">Controle Pessoal & H-R DRINKS</p>
+        </div>
+      </div>
+
+      <!-- FILTROS DE CARTEIRA E MÊS -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="bg-slate-900/90 p-1 rounded-xl border border-slate-800 flex text-xs font-semibold">
+          <button onclick="setWalletFilter('Todas')" id="w-Todas" class="wallet-btn px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 transition">Todas</button>
+          <button onclick="setWalletFilter('Pessoal')" id="w-Pessoal" class="wallet-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">Pessoal</button>
+          <button onclick="setWalletFilter('H-R DRINKS')" id="w-H-R DRINKS" class="wallet-btn px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition">H-R DRINKS</button>
+        </div>
+
+        <input type="month" id="monthFilter" onchange="renderAll()"
+          class="bg-slate-900 border border-slate-700/80 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500" />
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- CARDS DE RESUMO -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <div class="glass rounded-2xl p-4 emerald-glow">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Saldo do Mês (Pago)</span>
+          <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <div id="cardBalance" class="text-xl sm:text-2xl font-extrabold text-white">R$ 0,00</div>
+        <div id="cardWalletLabel" class="text-[11px] text-emerald-400 mt-1">Visão Consolidada</div>
+      </div>
+
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Entradas</span>
+          <i data-lucide="arrow-up-right" class="w-4 h-4 text-emerald-400"></i>
+        </div>
+        <div id="cardIncome" class="text-xl sm:text-2xl font-extrabold text-emerald-400">R$ 0,00</div>
+        <div class="text-[11px] text-slate-400 mt-1">Receitas confirmadas</div>
+      </div>
+
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Saídas</span>
+          <i data-lucide="arrow-down-right" class="w-4 h-4 text-rose-400"></i>
+        </div>
+        <div id="cardExpense" class="text-xl sm:text-2xl font-extrabold text-rose-400">R$ 0,00</div>
+        <div class="text-[11px] text-slate-400 mt-1">Despesas pagas</div>
+      </div>
+
+      <div class="glass rounded-2xl p-4">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium mb-1">
+          <span>Previsto / Futuro</span>
+          <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
+        </div>
+        <div id="cardFuture" class="text-xl sm:text-2xl font-extrabold text-amber-400">R$ 0,00</div>
+        <div id="cardFutureSub" class="text-[11px] text-slate-400 mt-1">A receber vs. a pagar</div>
+      </div>
+    </section>
+
+    <!-- ASSISTENTE FINANCEIRO IA (CHAT + VOZ) -->
+    <section class="glass rounded-2xl p-4 sm:p-5 border border-emerald-500/30">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-white">Assistente Financeiro HRBANKS IA</h2>
+            <p class="text-[11px] text-slate-400">Digite ou fale gastos, parcelas, eventos H-R DRINKS ou pergunte seu saldo</p>
+          </div>
+        </div>
+        <span class="text-[10px] uppercase tracking-wider font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md">Gemini IA</span>
+      </div>
+
+      <!-- HISTÓRICO RÁPIDO DO CHAT -->
+      <div id="chatMessages" class="space-y-2.5 max-h-52 overflow-y-auto mb-3 pr-1 text-xs">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 text-slate-300">
+          👋 E aí, Henrique! Me diga algo como: <span class="text-emerald-400 font-medium">"Gastei 85 reais de insumos no pix pra H-R DRINKS"</span>, <span class="text-emerald-400 font-medium">"Comprei tênis de 300 em 3x no crédito"</span> ou <span class="text-emerald-400 font-medium">"Qual meu lucro da H-R DRINKS este mês?"</span>
+        </div>
+      </div>
+
+      <!-- INPUT + BOTÃO VOZ + ENVIAR -->
+      <form onsubmit="sendChatMessage(event)" class="flex items-center gap-2">
+        <button type="button" id="micBtn" onclick="toggleVoiceInput()" title="Falar comando"
+          class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex-shrink-0">
+          <i data-lucide="mic" class="w-4 h-4"></i>
+        </button>
+        <input type="text" id="chatInput" placeholder="Ex: Recebi 600 reais de evento H-R DRINKS no pix..."
+          class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+        <button type="submit" id="chatSendBtn"
+          class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center gap-1.5 flex-shrink-0">
+          <span>Enviar</span>
+          <i data-lucide="send" class="w-3.5 h-3.5"></i>
+        </button>
+      </form>
+    </section>
+
+    <!-- GRID INFERIOR: LANÇAMENTOS + METAS -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- COLUNA ESQUERDA (2/3): LANÇAMENTOS -->
+      <section class="lg:col-span-2 glass rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Lançamentos</h2>
+            <p class="text-xs text-slate-400">Clique no status para dar baixa ou no lápis para editar</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadData()" title="Atualizar dados"
+              class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openTxModal()"
+              class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-md shadow-emerald-500/15">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              Novo Lançamento
+            </button>
+          </div>
+        </div>
+
+        <div id="txList" class="space-y-2.5">
+          <div class="text-center py-8 text-slate-500 text-sm">Carregando lançamentos do Supabase...</div>
+        </div>
+      </section>
+
+      <!-- COLUNA DIREITA (1/3): METAS FINANCEIRAS -->
+      <section class="glass rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">Metas</h2>
+              <p class="text-xs text-slate-400">Objetivos & Reservas</p>
+            </div>
+            <button onclick="openGoalModal()"
+              class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div id="goalsList" class="space-y-3">
+            <div class="text-center py-6 text-slate-500 text-xs">Carregando metas...</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- MODAL NOVO / EDITAR LANÇAMENTO -->
+  <div id="txModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="txModalTitle" class="text-base font-bold text-white">Novo Lançamento</h3>
+        <button onclick="closeTxModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="saveTransaction(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="txId" />
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Tipo</label>
+            <select id="txType" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="expense">Saída (Despesa)</option>
+              <option value="income">Entrada (Receita)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Carteira</label>
+            <select id="txWallet" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+              <option value="Pessoal">Pessoal</option>
+              <option value="H-R DRINKS">H-R DRINKS</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Descrição</label>
+          <input type="text" id="txDesc" required placeholder="Ex: Almoço, Cachê Evento, Limão e Gelo..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Valor Total (R$)</label>
+            <input type="number" step="0.01" id="txAmount" required placeholder="0.00"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Data</label>
+            <input type="date" id="txDate" required
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Categoria</label>
+            <select id="txCategory" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white">
+              <option>Alimentação</option>
+              <option>Transporte</option>
+              <option>Lazer</option>
+              <option>Moradia</option>
+              <option>Saúde</option>
+              <option>Estudos</option>
+              <option>Insumos Bar</option>
+              <option>Eventos/Cachê</option>
+              <option>Equipamentos</option>
+              <option>Outros</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Pagamento</label>
+            <select id="txMethod" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white">
+              <option>Pix</option>
+              <option>Crédito</option>
+              <option>Débito</option>
+              <option>Dinheiro</option>
+            </select>
+          </div>
+          <div id="installmentsWrapper">
+            <label class="block text-slate-400 mb-1">Parcelas</label>
+            <input type="number" id="txInstallments" min="1" max="48" value="1"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Status</label>
+          <select id="txStatus" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+            <option value="paid">Pago / Recebido</option>
+            <option value="pending">Pendente (Futuro)</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTxModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL NOVA META -->
+  <div id="goalModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Nova Meta</h3>
+        <button onclick="closeGoalModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveGoal(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Nome da Meta</label>
+          <input type="text" id="goalTitle" required placeholder="Ex: Reserva de Emergência, Carro..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Valor Atual (R$)</label>
+            <input type="number" step="0.01" id="goalCurrent" value="0" required
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Meta Total (R$)</label>
+            <input type="number" step="0.01" id="goalTarget" required placeholder="5000.00"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeGoalModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold">Criar Meta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // MANIFEST PWA EMBUTIDO
+    const manifestObj = {
+      name: "HRBANKS - Gestão Financeira",
+      short_name: "HRBANKS",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#090d16",
+      theme_color: "#0f172a",
+      icons: [{
+        src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='220' fill='%23090d16'%3EHR%3C/text%3E%3C/svg%3E",
+        sizes: "512x512",
+        type: "image/svg+xml"
+      }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/json" });
+    document.getElementById("pwa-manifest").setAttribute("href", URL.createObjectURL(manifestBlob));
+
+    // CONFIGURAÇÃO SUPABASE & API IA
+    const SUPABASE_URL = "https://xhwxjxstzxeomjijptru.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_XM4FI1FQpJPAI_7Tn__KFQ_ykHzJP40";
+    const API_URL = "https://hrbanks-api.onrender.com";
+
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let allTransactions = [];
+    let allGoals = [];
+    let currentWallet = "Todas";
+
+    // Inicializa mês atual no filtro
+    const now = new Date();
+    const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById("monthFilter").value = defaultMonth;
+
+    function formatBRL(val) {
+      return Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function setWalletFilter(wallet) {
+      currentWallet = wallet;
+      document.querySelectorAll(".wallet-btn").forEach(btn => {
+        btn.classList.remove("bg-emerald-500", "text-slate-950");
+        btn.classList.add("text-slate-300");
+      });
+      const active = document.getElementById(`w-${wallet}`);
+      if (active) {
+        active.classList.add("bg-emerald-500", "text-slate-950");
+        active.classList.remove("text-slate-300");
+      }
+      renderAll();
+    }
+
+    async function loadData() {
+      const badge = document.getElementById("syncBadge");
+      badge.textContent = "Sincronizando...";
+
+      const [txRes, goalsRes] = await Promise.all([
+        db.from("transactions").select("*").order("date", { ascending: false }),
+        db.from("goals").select("*")
+      ]);
+
+      if (txRes.error) {
+        console.error("Erro transactions:", txRes.error);
+        badge.textContent = "Erro leitura";
+      } else {
+        allTransactions = txRes.data || [];
+        badge.textContent = "Sincronizado";
+      }
+
+      if (!goalsRes.error) {
+        allGoals = goalsRes.data || [];
+      }
+
+      renderAll();
+    }
+
+    function renderAll() {
+      const selectedMonth = document.getElementById("monthFilter").value;
+
+      const filtered = allTransactions.filter(t => {
+        const matchMonth = !selectedMonth || (t.date && t.date.startsWith(selectedMonth));
+        const matchWallet = currentWallet === "Todas" || t.wallet === currentWallet;
+        return matchMonth && matchWallet;
+      });
+
+      const paidIncome = filtered.filter(t => t.type === "income" && t.status === "paid").reduce((s, t) => s + Number(t.amount), 0);
+      const paidExpense = filtered.filter(t => t.type === "expense" && t.status === "paid").reduce((s, t) => s + Number(t.amount), 0);
+      const pendingIncome = filtered.filter(t => t.type === "income" && t.status === "pending").reduce((s, t) => s + Number(t.amount), 0);
+      const pendingExpense = filtered.filter(t => t.type === "expense" && t.status === "pending").reduce((s, t) => s + Number(t.amount), 0);
+
+      document.getElementById("cardBalance").textContent = formatBRL(paidIncome - paidExpense);
+      document.getElementById("cardWalletLabel").textContent = currentWallet === "Todas" ? "Visão Consolidada" : `Carteira: ${currentWallet}`;
+      document.getElementById("cardIncome").textContent = formatBRL(paidIncome);
+      document.getElementById("cardExpense").textContent = formatBRL(paidExpense);
+      document.getElementById("cardFuture").textContent = formatBRL(pendingIncome - pendingExpense);
+      document.getElementById("cardFutureSub").textContent = `+${formatBRL(pendingIncome)} / -${formatBRL(pendingExpense)}`;
+
+      renderTransactions(filtered);
+      renderGoals();
+      lucide.createIcons();
+    }
+
+    function renderTransactions(list) {
+      const container = document.getElementById("txList");
+      if (!list.length) {
+        container.innerHTML = `<div class="text-center py-8 text-slate-500 text-xs">Nenhum lançamento encontrado neste filtro.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const isInc = t.type === "income";
+        const isPaid = t.status === "paid";
+        const dateFormatted = t.date ? t.date.split("-").reverse().join("/") : "";
+
+        return `
+          <div class="bg-slate-900/80 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3 flex items-center justify-between gap-3 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${isInc ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+                <i data-lucide="${isInc ? 'trending-up' : 'trending-down'}" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <p class="text-sm font-semibold text-white truncate">${t.description}</p>
+                  <span class="text-[10px] px-2 py-0.5 rounded-md font-semibold ${t.wallet === 'H-R DRINKS' ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300'}">
+                    ${t.wallet}
+                  </span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${dateFormatted} • ${t.category} • ${t.payment_method}</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-shrink-0">
+              <div class="text-right">
+                <p class="text-sm font-bold ${isInc ? 'text-emerald-400' : 'text-rose-400'}">
+                  ${isInc ? '+' : '-'} ${formatBRL(t.amount)}
+                </p>
+                <button onclick="toggleStatus('${t.id}', '${t.status}')"
+                  class="text-[10px] font-semibold px-2 py-0.5 rounded-full transition ${isPaid ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">
+                  ${isPaid ? 'Pago' : 'Pendente'}
+                </button>
+              </div>
+              <button onclick='editTx(${JSON.stringify(t)})' class="p-1.5 text-slate-400 hover:text-white" title="Editar">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="deleteTx('${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-400" title="Excluir">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderGoals() {
+      const container = document.getElementById("goalsList");
+      if (!allGoals.length) {
+        container.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs">Nenhuma meta cadastrada ainda.</div>`;
+        return;
+      }
+
+      container.innerHTML = allGoals.map(g => {
+        const cur = Number(g.current_amount || 0);
+        const tgt = Math.max(1, Number(g.target_amount || 1));
+        const pct = Math.min(100, Math.round((cur / tgt) * 100));
+
+        return `
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">${g.title}</span>
+              <div class="flex items-center gap-1">
+                <button onclick="addGoalDeposit('${g.id}', ${cur})" class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 font-semibold">
+                  + Aporte
+                </button>
+                <button onclick="deleteGoal('${g.id}')" class="p-1 text-slate-500 hover:text-rose-400">
+                  <i data-lucide="trash-2" class="w-3 h-3"></i>
+                </button>
+              </div>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+              <div class="bg-emerald-500 h-2 rounded-full transition-all" style="width: ${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-400">
+              <span>${formatBRL(cur)} de ${formatBRL(tgt)}</span>
+              <span class="text-emerald-400 font-bold">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // CRUD TRANSAÇÕES
+    function openTxModal() {
+      document.getElementById("txModalTitle").textContent = "Novo Lançamento";
+      document.getElementById("txId").value = "";
+      document.getElementById("txDesc").value = "";
+      document.getElementById("txAmount").value = "";
+      document.getElementById("txDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("txInstallments").value = 1;
+      document.getElementById("installmentsWrapper").classList.remove("hidden");
+      document.getElementById("txModal").classList.remove("hidden");
+    }
+
+    function editTx(tx) {
+      document.getElementById("txModalTitle").textContent = "Editar Lançamento";
+      document.getElementById("txId").value = tx.id;
+      document.getElementById("txType").value = tx.type;
+      document.getElementById("txWallet").value = tx.wallet;
+      document.getElementById("txDesc").value = tx.description;
+      document.getElementById("txAmount").value = tx.amount;
+      document.getElementById("txDate").value = tx.date;
+      document.getElementById("txCategory").value = tx.category;
+      document.getElementById("txMethod").value = tx.payment_method;
+      document.getElementById("txStatus").value = tx.status;
+      document.getElementById("installmentsWrapper").classList.add("hidden");
+      document.getElementById("txModal").classList.remove("hidden");
+    }
+
+    function closeTxModal() {
+      document.getElementById("txModal").classList.add("hidden");
+    }
+
+    async function saveTransaction(e) {
+      e.preventDefault();
+      const id = document.getElementById("txId").value;
+      const type = document.getElementById("txType").value;
+      const wallet = document.getElementById("txWallet").value;
+      const description = document.getElementById("txDesc").value.trim();
+      const totalAmount = parseFloat(document.getElementById("txAmount").value);
+      const baseDateStr = document.getElementById("txDate").value;
+      const category = document.getElementById("txCategory").value;
+      const payment_method = document.getElementById("txMethod").value;
+      const status = document.getElementById("txStatus").value;
+      const installments = Math.max(1, parseInt(document.getElementById("txInstallments").value || "1"));
+
+      if (id) {
+        await db.from("transactions").update({
+          type, wallet, description, amount: totalAmount, date: baseDateStr, category, payment_method, status
+        }).eq("id", id);
+      } else {
+        const partValue = Number((totalAmount / installments).toFixed(2));
+        const [y, m, d] = baseDateStr.split("-").map(Number);
+        const records = [];
+        for (let i = 0; i < installments; i++) {
+          const dt = new Date(y, m - 1 + i, d);
+          const dateIso = dt.toISOString().split("T")[0];
+          records.push({
+            type,
+            wallet,
+            description: installments > 1 ? `${description} (${i + 1}/${installments})` : description,
+            amount: partValue,
+            date: dateIso,
+            category,
+            payment_method,
+            status: i === 0 ? status : "pending",
+            installment_current: i + 1,
+            installment_total: installments
+          });
+        }
+        await db.from("transactions").insert(records);
+      }
+
+      closeTxModal();
+      await loadData();
+    }
+
+    async function toggleStatus(id, currentStatus) {
+      const next = currentStatus === "paid" ? "pending" : "paid";
+      await db.from("transactions").update({ status: next }).eq("id", id);
+      await loadData();
+    }
+
+    async function deleteTx(id) {
+      if (!confirm("Excluir este lançamento?")) return;
+      await db.from("transactions").delete().eq("id", id);
+      await loadData();
+    }
+
+    // CRUD METAS
+    function openGoalModal() {
+      document.getElementById("goalTitle").value = "";
+      document.getElementById("goalCurrent").value = "0";
+      document.getElementById("goalTarget").value = "";
+      document.getElementById("goalModal").classList.remove("hidden");
+    }
+    function closeGoalModal() {
+      document.getElementById("goalModal").classList.add("hidden");
+    }
+
+    async function saveGoal(e) {
+      e.preventDefault();
+      await db.from("goals").insert([{
+        title: document.getElementById("goalTitle").value.trim(),
+        current_amount: parseFloat(document.getElementById("goalCurrent").value || "0"),
+        target_amount: parseFloat(document.getElementById("goalTarget").value)
+      }]);
+      closeGoalModal();
+      await loadData();
+    }
+
+    async function addGoalDeposit(id, currentVal) {
+      const val = prompt("Quanto deseja adicionar a esta meta? (R$)");
+      if (!val || isNaN(parseFloat(val))) return;
+      await db.from("goals").update({ current_amount: currentVal + parseFloat(val) }).eq("id", id);
+      await loadData();
+    }
+
+    async function deleteGoal(id) {
+      if (!confirm("Remover esta meta?")) return;
+      await db.from("goals").delete().eq("id", id);
+      await loadData();
+    }
+
+    // ASSISTENTE IA (CHAT + VOZ)
+    function appendChatBubble(text, isUser = false) {
+      const box = document.getElementById("chatMessages");
+      const div = document.createElement("div");
+      div.className = isUser
+        ? "bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-2.5 text-emerald-200 ml-8"
+        : "bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 text-slate-200 mr-8";
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById("chatInput");
+      const btn = document.getElementById("chatSendBtn");
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendChatBubble(text, true);
+      input.value = "";
+      btn.disabled = true;
+      btn.classList.add("opacity-50");
+
+      try {
+        const res = await fetch(`${API_URL}/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Erro ao consultar IA");
+
+        appendChatBubble(data.reply, false);
+        if (data.action === "add_transaction") {
+          await loadData();
+        }
+      } catch (err) {
+        appendChatBubble(`⚠️ ${err.message} (Se o Render estava dormindo, tente enviar novamente em 10s).`, false);
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-50");
+      }
+    }
+
+    function toggleVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        alert("Seu navegador não suporta reconhecimento de voz nativo.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      recognition.lang = "pt-BR";
+      const micBtn = document.getElementById("micBtn");
+      micBtn.classList.add("bg-rose-600", "text-white");
+
+      recognition.onresult = (event) => {
+        document.getElementById("chatInput").value = event.results[0][0].transcript;
+      };
+      recognition.onend = () => {
+        micBtn.classList.remove("bg-rose-600", "text-white");
+      };
+      recognition.start();
+    }
+
+    lucide.createIcons();
+    loadData();
+  </script>
+</body>
+</html>
