@@ -1,7 +1,7 @@
 {
   "name": "HRBANKS - Gestão Financeira",
   "short_name": "HRBANKS",
-  "description": "Gestão financeira pessoal e familiar com Assistente IA",
+  "description": "Gestão financeira pessoal com Cérebro HRBANKS (IA própria)",
   "start_url": "/hrbanks-app/",
   "scope": "/hrbanks-app/",
   "display": "standalone",
